@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions
+  xmlns:tns="http://example.com/clinic"
+  xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+  xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+  xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+  targetNamespace="http://example.com/clinic"
+  name="ClinicService">
+
+  <types>
+    <xsd:schema targetNamespace="http://example.com/clinic">
+
+      <!-- Enumerations -->
+      <xsd:simpleType name="AgeGroup">
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="CHILD"/>
+          <xsd:enumeration value="ADULT"/>
+          <xsd:enumeration value="SENIOR"/>
+        </xsd:restriction>
+      </xsd:simpleType>
+
+      <xsd:simpleType name="Language">
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="EN"/>
+          <xsd:enumeration value="HI"/>
+          <xsd:enumeration value="MR"/>
+          <xsd:enumeration value="BN"/>
+        </xsd:restriction>
+      </xsd:simpleType>
+
+      <!-- Nested complex types -->
+      <xsd:complexType name="Address">
+        <xsd:sequence>
+          <xsd:element name="line1" type="xsd:string"/>
+          <xsd:element name="city" type="xsd:string"/>
+          <xsd:element name="state" type="xsd:string"/>
+          <xsd:element name="pincode" type="xsd:string"/>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <xsd:complexType name="Patient">
+        <xsd:sequence>
+          <xsd:element name="firstName" type="xsd:string"/>
+          <xsd:element name="lastName" type="xsd:string"/>
+          <xsd:element name="ageGroup" type="tns:AgeGroup"/>
+          <xsd:element name="preferredLanguage" type="tns:Language"/>
+          <xsd:element name="address" type="tns:Address"/>
+        </xsd:sequence>
+      </xsd:complexType>
+
+      <!-- Elements / messages -->
+      <xsd:element name="bookAppointmentRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="patient" type="tns:Patient"/>
+            <xsd:element name="doctorId" type="xsd:string"/>
+            <xsd:element name="date" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="bookAppointmentResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="confirmation" minOccurs="1">
+              <xsd:complexType>
+                <xsd:sequence>
+                  <xsd:element name="id" type="xsd:string"/>
+                  <xsd:element name="doctorName" type="xsd:string"/>
+                  <xsd:element name="scheduledDate" type="xsd:string"/>
+                  <xsd:element name="patientSummary" type="xsd:string"/>
+                </xsd:sequence>
+              </xsd:complexType>
+            </xsd:element>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="getDoctorInfoRequest">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="doctorId" type="xsd:string"/>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="getDoctorInfoResponse">
+        <xsd:complexType>
+          <xsd:sequence>
+            <xsd:element name="doctor">
+              <xsd:complexType>
+                <xsd:sequence>
+                  <xsd:element name="id" type="xsd:string"/>
+                  <xsd:element name="name" type="xsd:string"/>
+                  <xsd:element name="workingDays">
+                    <xsd:complexType>
+                      <xsd:sequence>
+                        <xsd:element name="day" type="xsd:int" minOccurs="0" maxOccurs="unbounded"/>
+                      </xsd:sequence>
+                    </xsd:complexType>
+                  </xsd:element>
+                  <xsd:element name="limitPerDay" type="xsd:int"/>
+                </xsd:sequence>
+              </xsd:complexType>
+            </xsd:element>
+          </xsd:sequence>
+        </xsd:complexType>
+      </xsd:element>
+
+    </xsd:schema>
+  </types>
+
+  <!-- WSDL Messages -->
+  <message name="BookAppointmentInput">
+    <part name="parameters" element="tns:bookAppointmentRequest"/>
+  </message>
+  <message name="BookAppointmentOutput">
+    <part name="parameters" element="tns:bookAppointmentResponse"/>
+  </message>
+
+  <message name="GetDoctorInfoInput">
+    <part name="parameters" element="tns:getDoctorInfoRequest"/>
+  </message>
+  <message name="GetDoctorInfoOutput">
+    <part name="parameters" element="tns:getDoctorInfoResponse"/>
+  </message>
+
+  <!-- PortType -->
+  <portType name="ClinicPortType">
+    <operation name="bookAppointment">
+      <input message="tns:BookAppointmentInput"/>
+      <output message="tns:BookAppointmentOutput"/>
+    </operation>
+    <operation name="getDoctorInfo">
+      <input message="tns:GetDoctorInfoInput"/>
+      <output message="tns:GetDoctorInfoOutput"/>
+    </operation>
+  </portType>
+
+  <!-- Binding -->
+  <binding name="ClinicBinding" type="tns:ClinicPortType">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <operation name="bookAppointment">
+      <soap:operation soapAction="http://example.com/clinic/bookAppointment"/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+    </operation>
+    <operation name="getDoctorInfo">
+      <soap:operation soapAction="http://example.com/clinic/getDoctorInfo"/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+    </operation>
+  </binding>
+
+  <!-- Service -->
+  <service name="ClinicService">
+    <port name="ClinicPort" binding="tns:ClinicBinding">
+      <soap:address location="http://localhost:3000/soap"/>
+    </port>
+  </service>
+</definitions>

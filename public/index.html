@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clinic SOAP UI</title>
+    <style>
+      body {
+        font-family: system-ui, Arial, sans-serif;
+        max-width: 880px;
+        margin: 2rem auto;
+        padding: 0 1rem;
+      }
+      h1 {
+        margin: 0 0 1rem;
+      }
+      form {
+        border: 1px solid #ddd;
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      label {
+        display: block;
+        margin: 0.5rem 0 0.25rem;
+      }
+      input,
+      select,
+      button,
+      textarea {
+        font: inherit;
+        padding: 0.5rem;
+      }
+      .row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+      }
+      pre {
+        white-space: pre-wrap;
+        background: #fafafa;
+        border: 1px solid #eee;
+        padding: 1rem;
+        border-radius: 0.5rem;
+      }
+      .small {
+        font-size: 0.9rem;
+        color: #666;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Clinic SOAP UI</h1>
+    <p class="small">
+      Endpoint: <code>/soap</code> • WSDL: <a href="/wsdl?wsdl">/wsdl?wsdl</a>
+    </p>
+
+    <label
+      style="
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.5rem 0 1rem;
+      "
+    >
+      <input type="checkbox" id="useProxy" />
+      Use WSDL-backed proxy (recommended)
+    </label>
+
+    <form id="infoForm">
+      <h2>Get Doctor Info</h2>
+      <label for="docInfo">Doctor ID</label>
+      <input id="docInfo" name="doctorId" value="D1" required />
+      <button>Fetch Info</button>
+    </form>
+
+    <form id="bookForm">
+      <h2>Book Appointment</h2>
+      <div class="row">
+        <div>
+          <label>First Name</label>
+          <input id="firstName" value="Asha" required />
+        </div>
+        <div>
+          <label>Last Name</label>
+          <input id="lastName" value="Patel" required />
+        </div>
+        <div>
+          <label>Age Group</label>
+          <select id="ageGroup">
+            <option>ADULT</option>
+            <option>CHILD</option>
+            <option>SENIOR</option>
+          </select>
+        </div>
+        <div>
+          <label>Preferred Language</label>
+          <select id="lang">
+            <option>EN</option>
+            <option>HI</option>
+            <option>MR</option>
+            <option>BN</option>
+          </select>
+        </div>
+        <div>
+          <label>Address Line 1</label>
+          <input id="line1" value="221B Baker St" />
+        </div>
+        <div>
+          <label>City</label>
+          <input id="city" value="Mumbai" />
+        </div>
+        <div>
+          <label>State</label>
+          <input id="state" value="MH" />
+        </div>
+        <div>
+          <label>Pincode</label>
+          <input id="pincode" value="400001" />
+        </div>
+        <div>
+          <label>Doctor ID</label>
+          <input id="doctorId" value="D1" required />
+        </div>
+        <div>
+          <label>Date (YYYY-MM-DD)</label>
+          <input id="date" value="2025-09-01" required />
+        </div>
+      </div>
+      <button>Book</button>
+    </form>
+
+    <h2>Response</h2>
+    <pre id="out">(responses will appear here)</pre>
+
+    <script>
+      function wrapEnvelope(inner) {
+        return (
+          `<?xml version="1.0"?>\n` +
+          `<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:cli="http://example.com/clinic">` +
+          `<soapenv:Header/>` +
+          `<soapenv:Body>${inner}</soapenv:Body>` +
+          `</soapenv:Envelope>`
+        );
+      }
+
+      async function postXML(xml) {
+        const res = await fetch("/soap", {
+          method: "POST",
+          headers: { "Content-Type": "text/xml" },
+          body: xml,
+        });
+        const text = await res.text();
+        document.getElementById("out").textContent = formatXml(text);
+      }
+
+      async function postJSON(url, payload) {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const text = await res.text(); // show raw JSON or error text
+        document.getElementById("out").textContent = text;
+      }
+
+      // Tiny XML pretty-printer
+      function formatXml(xml) {
+        try {
+          const P = new DOMParser();
+          const x = P.parseFromString(xml, "text/xml");
+          const S = new XMLSerializer();
+          const pretty = vkbeautify.xml(S.serializeToString(x));
+          return pretty;
+        } catch (e) {
+          return xml;
+        }
+      }
+
+      // Minimal vkbeautify impl (indent only)
+      const vkbeautify = {
+        xml: (t) => {
+          const reg = /(>)(<)(\/*)/g;
+          t = t.replace(reg, "$1\r\n$2$3");
+          let pad = 0;
+          return t
+            .split("\r\n")
+            .map((n) => {
+              let indent = "";
+              if (n.match(/.+<\/.+>$/)) {
+                /* no change */
+              } else if (n.match(/^<\/\w/)) {
+                if (pad > 0) pad--;
+              } else if (n.match(/^<\w([^>]*[^\/]?)?>.*$/)) {
+                pad++;
+              }
+              for (let i = 0; i < pad; i++) indent += "  ";
+              return indent + n;
+            })
+            .join("\n");
+        },
+      };
+
+      const useProxy = () => document.getElementById("useProxy").checked;
+
+      // Get Doctor Info
+      document
+        .getElementById("infoForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const id = document.getElementById("docInfo").value.trim();
+
+          if (useProxy()) {
+            await postJSON("/proxy/getDoctorInfo", { doctorId: id });
+          } else {
+            const inner = `<cli:getDoctorInfoRequest><doctorId>${id}</doctorId></cli:getDoctorInfoRequest>`;
+            await postXML(wrapEnvelope(inner));
+          }
+        });
+
+      // Book Appointment
+      document
+        .getElementById("bookForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const data = {
+            patient: {
+              firstName: firstName.value.trim(),
+              lastName: lastName.value.trim(),
+              ageGroup: ageGroup.value,
+              preferredLanguage: lang.value,
+              address: {
+                line1: line1.value.trim(),
+                city: city.value.trim(),
+                state: state.value.trim(),
+                pincode: pincode.value.trim(),
+              },
+            },
+            doctorId: doctorId.value.trim(),
+            date: date.value.trim(),
+          };
+
+          if (useProxy()) {
+            await postJSON("/proxy/bookAppointment", data);
+          } else {
+            const inner = `
+      <cli:bookAppointmentRequest>
+        <patient>
+          <firstName>${data.patient.firstName}</firstName>
+          <lastName>${data.patient.lastName}</lastName>
+          <ageGroup>${data.patient.ageGroup}</ageGroup>
+          <preferredLanguage>${data.patient.preferredLanguage}</preferredLanguage>
+          <address>
+            <line1>${data.patient.address.line1}</line1>
+            <city>${data.patient.address.city}</city>
+            <state>${data.patient.address.state}</state>
+            <pincode>${data.patient.address.pincode}</pincode>
+          </address>
+        </patient>
+        <doctorId>${data.doctorId}</doctorId>
+        <date>${data.date}</date>
+      </cli:bookAppointmentRequest>`;
+            await postXML(wrapEnvelope(inner));
+          }
+        });
+    </script>
+  </body>
+</html>
